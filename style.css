@@ -343,9 +343,10 @@ body {
 .apartment-expenses-table th:nth-child(4), .apartment-expenses-table td:nth-child(4) { width: 13%; }
 .apartment-expenses-table th:nth-child(5), .apartment-expenses-table td:nth-child(5) { width: 15%; }
 .apartment-expenses-table th:nth-child(6), .apartment-expenses-table td:nth-child(6) { width: 30%; }
-.apartment-income-table th:nth-child(1), .apartment-income-table td:nth-child(1) { width: 20%; }
-.apartment-income-table th:nth-child(2), .apartment-income-table td:nth-child(2) { width: 55%; }
-.apartment-income-table th:nth-child(3), .apartment-income-table td:nth-child(3) { width: 25%; }
+.apartment-income-table th:nth-child(1), .apartment-income-table td:nth-child(1) { width: 16%; }
+.apartment-income-table th:nth-child(2), .apartment-income-table td:nth-child(2) { width: 34%; }
+.apartment-income-table th:nth-child(3), .apartment-income-table td:nth-child(3) { width: 32%; }
+.apartment-income-table th:nth-child(4), .apartment-income-table td:nth-child(4) { width: 18%; }
 
 .expense-date,
 .expense-apartment,
