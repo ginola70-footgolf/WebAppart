@@ -60,7 +60,7 @@
         <div class="dashboard-heading">
           <div>
             <h1>Dashboard</h1>
-            <p>Panoramica generale di tutti gli appartamenti</p>
+            <p>Panoramica completa dell’appartamento selezionato</p>
           </div>
           <select id="dashboard-apartment" class="apartment-select" aria-label="Seleziona appartamento"></select>
         </div>
@@ -89,22 +89,48 @@
         <p id="stat-unpaid-expenses" class="hidden"></p>
         <p id="stat-net-balance" class="hidden"></p>
 
+        <section class="apartment-address-section">
+          <div class="section-rule">
+            <h2>Indirizzo</h2>
+          </div>
+          <p id="selected-apartment-address" class="apartment-address-value">Nessun appartamento selezionato</p>
+        </section>
+
         <section id="report" class="recent-section">
           <div class="section-rule">
-            <h2>Ultime spese</h2>
+            <h2>Spese dell’appartamento</h2>
           </div>
           <div class="expenses-table-wrap">
-            <table class="expenses-table">
+            <table class="expenses-table apartment-expenses-table">
               <thead>
                 <tr>
-                  <th>Data</th>
+                  <th>Scadenza</th>
                   <th>Appartamento</th>
                   <th>Causale</th>
                   <th>Importo</th>
+                  <th>Stato</th>
                   <th>Dettaglio</th>
                 </tr>
               </thead>
-              <tbody id="recent-expenses-body"></tbody>
+              <tbody id="selected-apartment-expenses-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="recent-section">
+          <div class="section-rule">
+            <h2>Entrate dell’appartamento</h2>
+          </div>
+          <div class="expenses-table-wrap">
+            <table class="expenses-table apartment-income-table">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Descrizione</th>
+                  <th>Importo</th>
+                </tr>
+              </thead>
+              <tbody id="selected-apartment-incomes-body"></tbody>
             </table>
           </div>
         </section>
