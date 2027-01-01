@@ -155,6 +155,8 @@ function renderDashboard() {
   document.getElementById('stat-total-income').textContent = formatCurrency(totaleEntrate);
   document.getElementById('stat-net-balance').textContent = formatCurrency(totaleEntrate - totaleSpese);
   document.getElementById('stat-apartment-name').textContent = apartment?.nome || 'Nessuno';
+  document.getElementById('selected-apartment-address').textContent =
+    apartment?.indirizzo || 'Nessun appartamento selezionato';
 
   const currentYear = new Date().getFullYear();
   const yearExpenses = (apartment?.spese || []).reduce((total, spesa) => {
@@ -173,7 +175,8 @@ function renderDashboard() {
       return dueDate <= limiteAlert;
     }).length);
 
-  renderLatestExpenses(apartment);
+  renderApartmentExpenses(apartment);
+  renderApartmentIncomes(apartment);
 
   const alertsContainer = document.getElementById('alerts-container');
   const alertsList = document.getElementById('alerts-list');
@@ -196,21 +199,20 @@ function renderDashboard() {
     alertsContainer.classList.add('hidden');
   }
 
-  function renderLatestExpenses(apartment) {
-    const body = document.getElementById('recent-expenses-body');
+  function renderApartmentExpenses(apartment) {
+    const body = document.getElementById('selected-apartment-expenses-body');
     body.innerHTML = '';
 
     if (!apartment) {
-      body.innerHTML = '<tr><td colspan="5" class="text-center">Nessuna spesa disponibile</td></tr>';
+      body.innerHTML = '<tr><td colspan="6" class="text-center">Nessuna spesa disponibile</td></tr>';
       return;
     }
 
     const expenses = [...(apartment.spese || [])]
-      .sort((a, b) => String(b.dataScadenza || '').localeCompare(String(a.dataScadenza || '')))
-      .slice(0, 6);
+      .sort((a, b) => String(b.dataScadenza || '').localeCompare(String(a.dataScadenza || '')));
 
     if (expenses.length === 0) {
-      body.innerHTML = '<tr><td colspan="5" class="text-center">Nessuna spesa registrata</td></tr>';
+      body.innerHTML = '<tr><td colspan="6" class="text-center">Nessuna spesa registrata</td></tr>';
       return;
     }
 
@@ -233,7 +235,36 @@ function renderDashboard() {
         <td><span class="expense-apartment">${escapeHTML(apartment.nome)}</span></td>
         <td><span class="expense-badge ${badgeClass}">${escapeHTML(category)}</span></td>
         <td><span class="expense-amount">€ ${escapeHTML(formatNumber(spesa.importo))}</span></td>
+        <td><span class="expense-badge ${spesa.pagata ? 'neutral' : ''}">${spesa.pagata ? 'Pagata' : 'Da pagare'}</span></td>
         <td><span class="expense-detail">${escapeHTML(description)}</span></td>
+      `;
+      body.appendChild(row);
+    });
+  }
+
+  function renderApartmentIncomes(apartment) {
+    const body = document.getElementById('selected-apartment-incomes-body');
+    body.innerHTML = '';
+
+    if (!apartment) {
+      body.innerHTML = '<tr><td colspan="3" class="text-center">Nessuna entrata disponibile</td></tr>';
+      return;
+    }
+
+    const incomes = [...(apartment.entrate || [])]
+      .sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+
+    if (incomes.length === 0) {
+      body.innerHTML = '<tr><td colspan="3" class="text-center">Nessuna entrata registrata</td></tr>';
+      return;
+    }
+
+    incomes.forEach(entrata => {
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td><span class="expense-date">${escapeHTML(formatItalianDate(entrata.data))}</span></td>
+        <td><span class="expense-detail">${escapeHTML(entrata.descrizione || '')}</span></td>
+        <td><span class="expense-amount">€ ${escapeHTML(formatNumber(entrata.importo))}</span></td>
       `;
       body.appendChild(row);
     });
