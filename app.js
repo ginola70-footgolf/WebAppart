@@ -6,12 +6,12 @@ import { getFirestore, collection, query, where, onSnapshot, addDoc, updateDoc, 
 // 1. INCOLLA QUI LA TUA CONFIGURAZIONE FIREBASE
 // ==========================================
 const firebaseConfig = {
-  apiKey: "LA_TUA_API_KEY",
-  authDomain: "IL_TUO_https://firebaseapp.com",
-  projectId: "IL_TUO_PROJECT_ID",
-  storageBucket: "IL_TUO_https://appspot.com",
-  messagingSenderId: "IL_TUO_SENDER_ID",
-  appId: "IL_TUO_APP_ID"
+  apiKey: "AIzaSyDHUgMYnPf6zthI2K9wOKcLYNrYdzICKpk",
+  authDomain: "webappart-1a077.firebaseapp.com",
+  projectId: "webappart-1a077",
+  storageBucket: "webappart-1a077.firebasestorage.app",
+  messagingSenderId: "918026740513",
+  appId: "1:918026740513:web:f733ddbde8de3ca46c5460"
 };
 
 const app = initializeApp(firebaseConfig);
