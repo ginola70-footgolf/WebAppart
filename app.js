@@ -154,6 +154,26 @@ function renderDashboard() {
   document.getElementById('stat-unpaid-expenses').textContent = formatCurrency(totaleDaPagare);
   document.getElementById('stat-total-income').textContent = formatCurrency(totaleEntrate);
   document.getElementById('stat-net-balance').textContent = formatCurrency(totaleEntrate - totaleSpese);
+  document.getElementById('stat-apartments-count').textContent = String(apartmentsData.length);
+
+  const currentYear = new Date().getFullYear();
+  const yearExpenses = (apartment?.spese || []).reduce((total, spesa) => {
+    const match = /^(\d{4})-\d{2}-\d{2}$/.exec(spesa.dataScadenza || '');
+    return match && Number(match[1]) === currentYear
+      ? total + (parseFloat(spesa.importo) || 0)
+      : total;
+  }, 0);
+  document.getElementById('stat-year-expenses').textContent =
+    `€ ${new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(yearExpenses)}`;
+  document.getElementById('stat-upcoming-deadlines').textContent =
+    String((apartment?.spese || []).filter(spesa => {
+      if (spesa.pagata) return false;
+      const dueDate = new Date(spesa.dataScadenza);
+      dueDate.setHours(0, 0, 0, 0);
+      return dueDate <= limiteAlert;
+    }).length);
+
+  renderLatestExpenses(apartment);
 
   const alertsContainer = document.getElementById('alerts-container');
   const alertsList = document.getElementById('alerts-list');
@@ -176,105 +196,77 @@ function renderDashboard() {
     alertsContainer.classList.add('hidden');
   }
 
+  function renderLatestExpenses(apartment) {
+    const body = document.getElementById('recent-expenses-body');
+    body.innerHTML = '';
+
+    if (!apartment) {
+      body.innerHTML = '<tr><td colspan="5" class="text-center">Nessuna spesa disponibile</td></tr>';
+      return;
+    }
+
+    const expenses = [...(apartment.spese || [])]
+      .sort((a, b) => String(b.dataScadenza || '').localeCompare(String(a.dataScadenza || '')))
+      .slice(0, 6);
+
+    if (expenses.length === 0) {
+      body.innerHTML = '<tr><td colspan="5" class="text-center">Nessuna spesa registrata</td></tr>';
+      return;
+    }
+
+    expenses.forEach(spesa => {
+      const description = String(spesa.descrizione || '');
+      const lowerDescription = description.toLowerCase();
+      let category = 'Ardea';
+      let badgeClass = '';
+      if (lowerDescription.includes('luz') || lowerDescription.includes('luce') || lowerDescription.includes('gas')) {
+        category = lowerDescription.includes('luce') ? 'Luce' : 'Gas';
+        badgeClass = 'neutral';
+      } else if (lowerDescription.includes('quota') || lowerDescription.includes('mamma') || lowerDescription.includes('claudio')) {
+        category = 'Quote';
+        badgeClass = 'gold';
+      }
+
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td><span class="expense-date">${escapeHTML(formatItalianDate(spesa.dataScadenza))}</span></td>
+        <td><span class="expense-apartment">${escapeHTML(apartment.nome)}</span></td>
+        <td><span class="expense-badge ${badgeClass}">${escapeHTML(category)}</span></td>
+        <td><span class="expense-amount">€ ${escapeHTML(formatNumber(spesa.importo))}</span></td>
+        <td><span class="expense-detail">${escapeHTML(description)}</span></td>
+      `;
+      body.appendChild(row);
+    });
+  }
+
+  function formatItalianDate(value) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+    return match ? `${match[3]}/${match[2]}/${match[1]}` : (value || '-');
+  }
+
+  function formatNumber(value) {
+    return new Intl.NumberFormat('it-IT', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(parseFloat(value) || 0);
+  }
+
   renderMonthlyChart();
 }
 
 function renderMonthlyChart() {
-  const apartmentSelect = document.getElementById('dashboard-apartment');
-  const yearInput = document.getElementById('monthly-chart-year');
-  const chart = document.getElementById('monthly-chart');
   const chartContainer = document.getElementById('monthly-chart-container');
   const emptyMessage = document.getElementById('monthly-chart-empty');
-  if (apartmentsData.length === 0) {
-    chartContainer.classList.add('hidden');
-    emptyMessage.textContent = 'Nessun appartamento disponibile per il grafico.';
-    emptyMessage.classList.remove('hidden');
-    return;
-  }
-
-  const apartment = apartmentsData.find(apt => apt.id === apartmentSelect.value);
-  if (!yearInput.value) {
-    const anniConDati = [
-      ...(apartment.entrate || []).map(entrata => entrata.data),
-      ...(apartment.spese || []).map(spesa => spesa.dataScadenza)
-    ].map(data => /^(\d{4})-(\d{2})-\d{2}$/.exec(data || ''))
-      .filter(match => match
-        && Number(match[1]) >= 1900
-        && Number(match[1]) <= 9999
-        && Number(match[2]) >= 1
-        && Number(match[2]) <= 12)
-      .map(match => Number(match[1]));
-
-    yearInput.value = anniConDati.length
-      ? Math.max(...anniConDati)
-      : new Date().getFullYear();
-  }
-
-  const year = Number(yearInput.value);
-  if (!Number.isInteger(year) || year < 1900 || year > 9999) {
-    chart.replaceChildren();
-    chartContainer.classList.add('hidden');
-    emptyMessage.textContent = 'Inserisci un anno valido (dal 1900 al 9999).';
-    emptyMessage.classList.remove('hidden');
-    return;
-  }
-
-  const entrateMensili = Array(12).fill(0);
-  const usciteMensili = Array(12).fill(0);
-  const aggiungiImporto = (lista, data, importo) => {
-    const match = /^(\d{4})-(\d{2})-\d{2}$/.exec(data || '');
-    if (!match || Number(match[1]) !== year) return;
-    const mese = Number(match[2]) - 1;
-    const valore = Number.parseFloat(importo);
-    if (mese >= 0 && mese < 12 && Number.isFinite(valore)) lista[mese] += valore;
-  };
-
-  (apartment.entrate || []).forEach(entrata => {
-    aggiungiImporto(entrateMensili, entrata.data, entrata.importo);
-  });
-  (apartment.spese || []).forEach(spesa => {
-    aggiungiImporto(usciteMensili, spesa.dataScadenza, spesa.importo);
-  });
-
-  const mesi = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
-  const massimo = Math.max(...entrateMensili, ...usciteMensili, 0);
-  const scala = massimo > 0 ? massimo * 1.1 : 1;
-  const larghezza = 960;
-  const altezza = 370;
-  const margine = { alto: 24, destra: 20, basso: 54, sinistra: 82 };
-  const larghezzaGrafico = larghezza - margine.sinistra - margine.destra;
-  const altezzaGrafico = altezza - margine.alto - margine.basso;
-  const baseY = margine.alto + altezzaGrafico;
-  const elementi = [];
-
-  for (let tick = 0; tick <= 4; tick++) {
-    const valore = scala * tick / 4;
-    const y = baseY - altezzaGrafico * tick / 4;
-    elementi.push(`<line x1="${margine.sinistra}" y1="${y}" x2="${larghezza - margine.destra}" y2="${y}" stroke="#e2e8f0"/>`);
-    elementi.push(`<text x="${margine.sinistra - 10}" y="${y + 4}" text-anchor="end" fill="#64748b" font-size="12">${formatCurrency(valore)}</text>`);
-  }
-
-  const larghezzaGruppo = larghezzaGrafico / 12;
-  const larghezzaBarra = Math.min(20, larghezzaGruppo * 0.32);
-  mesi.forEach((mese, indice) => {
-    const centro = margine.sinistra + larghezzaGruppo * (indice + 0.5);
-    const entrateAltezza = entrateMensili[indice] / scala * altezzaGrafico;
-    const usciteAltezza = usciteMensili[indice] / scala * altezzaGrafico;
-    const xEntrate = centro - larghezzaBarra - 1;
-    const xUscite = centro + 1;
-    elementi.push(`<rect x="${xEntrate}" y="${baseY - entrateAltezza}" width="${larghezzaBarra}" height="${entrateAltezza}" rx="2" fill="#10b981"><title>${mese}: entrate ${formatCurrency(entrateMensili[indice])}</title></rect>`);
-    elementi.push(`<rect x="${xUscite}" y="${baseY - usciteAltezza}" width="${larghezzaBarra}" height="${usciteAltezza}" rx="2" fill="#6366f1"><title>${mese}: uscite ${formatCurrency(usciteMensili[indice])}</title></rect>`);
-    elementi.push(`<text x="${centro}" y="${baseY + 24}" text-anchor="middle" fill="#475569" font-size="12">${mese}</text>`);
-  });
-
-  chart.setAttribute('aria-label', `Entrate e uscite mensili di ${apartment.nome} nel ${year}`);
-  chart.innerHTML = elementi.join('');
-  chartContainer.classList.remove('hidden');
+  chartContainer.classList.add('hidden');
   emptyMessage.classList.add('hidden');
 }
 
 document.getElementById('dashboard-apartment').addEventListener('change', renderDashboard);
 document.getElementById('monthly-chart-year').addEventListener('input', renderMonthlyChart);
+document.getElementById('export-selected-btn').addEventListener('click', () => {
+  const apartmentId = document.getElementById('dashboard-apartment').value;
+  if (apartmentId) window.esportaJSON(apartmentId);
+});
 
 // ==========================================
 // 5. RENDER APPARTAMENTI, SPESE ED ENTRATE

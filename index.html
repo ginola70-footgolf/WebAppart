@@ -11,19 +11,19 @@
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen">
 
   <!-- SCHERMATA DI LOGIN -->
-  <div id="auth-section" class="flex items-center justify-center min-h-screen p-4">
-    <div class="bg-white p-8 rounded-xl shadow-md w-full max-w-md">
-      <h1 class="text-2xl font-bold text-center text-indigo-600 mb-6">Gestione Immobili</h1>
+  <div id="auth-section" class="auth-screen flex items-center justify-center min-h-screen p-4">
+    <div class="login-card bg-white p-8 rounded-xl shadow-md w-full max-w-md">
+      <h1 class="login-logo text-2xl font-bold text-center mb-6">Gest<span>Appart</span></h1>
       <form id="login-form" class="space-y-4">
         <div>
           <label class="block text-sm font-medium mb-1">Email</label>
-          <input type="email" id="login-email" required class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 outline-none">
+          <input type="email" id="login-email" required class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-orange-500 outline-none">
         </div>
         <div>
           <label class="block text-sm font-medium mb-1">Password</label>
-          <input type="password" id="login-password" required class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 outline-none">
+          <input type="password" id="login-password" required class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-orange-500 outline-none">
         </div>
-        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg transition">Accedi</button>
+        <button type="submit" class="w-full login-button text-white font-semibold py-2.5 rounded-lg transition">Accedi</button>
       </form>
       <p id="auth-error" class="text-red-500 text-sm mt-3 text-center hidden"></p>
     </div>
@@ -31,94 +31,103 @@
 
   <!-- APPLICAZIONE PRINCIPALE -->
   <div id="app-section" class="hidden">
-    <!-- Navbar -->
-    <nav class="bg-indigo-600 text-white p-4 shadow-md">
-      <div class="max-w-6xl mx-auto flex justify-between items-center">
-        <span class="font-bold text-lg">🏠 Gestione Spese Immobili</span>
-        <div class="flex items-center gap-4">
-          <span id="user-email-display" class="text-sm opacity-90 hidden sm:inline"></span>
-          <button id="logout-btn" class="bg-indigo-800 hover:bg-indigo-900 px-3 py-1.5 rounded text-sm transition">Esci</button>
+    <nav class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#dashboard" aria-label="GestAppart Dashboard">
+          <span class="brand-gest">Gest</span><span class="brand-appart">Appart</span>
+        </a>
+        <div class="nav-links" aria-label="Navigazione principale">
+          <a class="nav-link active" href="#dashboard"><span class="nav-icon">⌂</span>Dashboard</a>
+          <a class="nav-link" href="#apartments"><span class="nav-icon">▦</span>Appartamenti</a>
+          <a class="nav-link" href="#expenses"><span class="nav-icon">▰</span>Spese</a>
+          <a class="nav-link" href="#report"><span class="nav-icon">▥</span>Report</a>
+          <button class="nav-link nav-button" type="button"><span class="nav-icon">♟</span>Scadenze</button>
+        </div>
+        <div class="nav-actions">
+          <label class="nav-action import-action" title="Importa appartamento">
+            ⇧ <span>IMPORTA</span>
+            <input type="file" id="import-json-input" accept=".json" class="hidden">
+          </label>
+          <button id="export-selected-btn" class="nav-action export-action" type="button" title="Esporta appartamento selezionato">⇩ <span>ESPORTA</span></button>
+          <span id="user-email-display" class="user-email hidden"></span>
+          <button id="logout-btn" class="nav-action logout-action" type="button" title="Esci">↪</button>
         </div>
       </div>
     </nav>
 
-    <main class="max-w-6xl mx-auto p-4 sm:p-6 space-y-8">
-      
-      <!-- DASHBOARD RIEPILOGO -->
-      <section>
-        <div class="flex flex-wrap justify-between items-end gap-4 mb-4">
-          <h2 class="text-xl font-bold text-slate-700">Dashboard Riepilogo</h2>
+    <main class="dashboard-shell">
+      <section id="dashboard" class="dashboard-section">
+        <div class="dashboard-heading">
           <div>
-            <label for="dashboard-apartment" class="block text-sm font-medium mb-1">Appartamento</label>
-            <select id="dashboard-apartment" class="border rounded-lg p-2 text-sm min-w-48"></select>
+            <h1>Dashboard</h1>
+            <p>Panoramica generale di tutti gli appartamenti</p>
           </div>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-indigo-500">
-            <p class="text-sm text-slate-500">Totale Entrate Registrate</p>
-            <p id="stat-total-income" class="text-2xl font-bold mt-1 text-emerald-700">0,00 €</p>
-          </div>
-          <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-emerald-500">
-            <p class="text-sm text-slate-500">Totale Uscite Registrate</p>
-            <p id="stat-total-expenses" class="text-2xl font-bold mt-1">0,00 €</p>
-          </div>
-          <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-amber-500">
-            <p class="text-sm text-slate-500">Da Pagare</p>
-            <p id="stat-unpaid-expenses" class="text-2xl font-bold mt-1 text-amber-600">0,00 €</p>
-          </div>
-          <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-indigo-500">
-            <p class="text-sm text-slate-500">Saldo (Entrate - Uscite)</p>
-            <p id="stat-net-balance" class="text-2xl font-bold mt-1">0,00 €</p>
-          </div>
+          <select id="dashboard-apartment" class="apartment-select" aria-label="Seleziona appartamento"></select>
         </div>
 
-        <div class="bg-white p-5 rounded-xl shadow-sm mt-4">
-          <div class="flex flex-wrap items-end justify-between gap-4 mb-4">
-            <div>
-              <h3 class="font-bold text-slate-700">Entrate e uscite mensili</h3>
-              <p class="text-xs text-slate-500 mt-1">Le uscite sono raggruppate per data di scadenza.</p>
-            </div>
-            <div>
-              <label for="monthly-chart-year" class="block text-sm font-medium mb-1">Anno</label>
-              <input type="number" id="monthly-chart-year" min="1900" max="9999" step="1" class="border rounded-lg p-2 text-sm w-28">
-            </div>
-          </div>
-          <div id="monthly-chart-empty" class="hidden text-sm text-slate-500 text-center py-8"></div>
-          <div id="monthly-chart-container" class="overflow-x-auto">
-            <svg id="monthly-chart" class="w-full min-w-[700px]" viewBox="0 0 960 370" role="img" aria-label="Grafico mensile delle entrate e delle uscite"></svg>
-          </div>
-          <div class="flex justify-center gap-6 text-sm mt-3">
-            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-emerald-500"></span>Entrate</span>
-            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-indigo-500"></span>Uscite</span>
-          </div>
+        <div class="stats-grid">
+          <article class="stat-card">
+            <p class="stat-label">Appartamenti</p>
+            <p id="stat-apartments-count" class="stat-value">0</p>
+          </article>
+          <article class="stat-card">
+            <p class="stat-label">Spese totali</p>
+            <p id="stat-total-expenses" class="stat-value stat-orange">€ 0,00</p>
+          </article>
+          <article class="stat-card">
+            <p class="stat-label">Spese quest’anno</p>
+            <p id="stat-year-expenses" class="stat-value">€ 0,00</p>
+          </article>
+          <article class="stat-card">
+            <p class="stat-label">Scadenze imminenti</p>
+            <p id="stat-upcoming-deadlines" class="stat-value stat-gold">0</p>
+          </article>
         </div>
 
-        <!-- ALERT SCADENZE -->
-        <div id="alerts-container" class="mt-4 hidden">
-          <div class="bg-red-50 border border-red-200 rounded-xl p-4">
-            <h3 id="alerts-title" class="text-red-800 font-bold flex items-center gap-2 mb-2">⚠️ Alert Scadenze (Scadute o entro 7 giorni)</h3>
-            <ul id="alerts-list" class="space-y-1 text-sm text-red-700"></ul>
-          </div>
-        </div>
-      </section>
+        <!-- Elementi mantenuti per compatibilità con la logica esistente -->
+        <p id="stat-total-income" class="hidden"></p>
+        <p id="stat-unpaid-expenses" class="hidden"></p>
+        <p id="stat-net-balance" class="hidden"></p>
 
-      <!-- AZIONI APPARTAMENTI -->
-      <section class="flex flex-wrap justify-between items-center gap-4 border-t pt-6">
-        <h2 class="text-xl font-bold text-slate-700">I Tuoi Appartamenti</h2>
-        <div class="flex flex-wrap gap-2">
-          <label class="cursor-pointer bg-slate-200 hover:bg-slate-300 text-slate-800 font-medium px-4 py-2 rounded-lg text-sm transition">
-            📤 Importa JSON
-            <input type="file" id="import-json-input" accept=".json" class="hidden">
-          </label>
-          <button id="open-add-apt-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2 rounded-lg text-sm transition">
-            + Nuovo Appartamento
-          </button>
+        <section id="report" class="recent-section">
+          <div class="section-rule">
+            <h2>Ultime spese</h2>
+          </div>
+          <div class="expenses-table-wrap">
+            <table class="expenses-table">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Appartamento</th>
+                  <th>Causale</th>
+                  <th>Importo</th>
+                  <th>Dettaglio</th>
+                </tr>
+              </thead>
+              <tbody id="recent-expenses-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <div id="monthly-chart-empty" class="hidden"></div>
+        <div id="monthly-chart-container" class="hidden">
+          <svg id="monthly-chart" viewBox="0 0 960 370" role="img" aria-label="Grafico mensile delle entrate e delle uscite"></svg>
+        </div>
+        <input type="hidden" id="monthly-chart-year">
+        <div id="alerts-container" class="hidden">
+          <h3 id="alerts-title"></h3>
+          <ul id="alerts-list"></ul>
         </div>
       </section>
 
-      <!-- LISTA APPARTAMENTI -->
-      <section id="apartments-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></section>
-
+      <section id="apartments" class="apartments-section">
+        <div class="apartments-heading">
+          <h2>I Tuoi Appartamenti</h2>
+          <button id="open-add-apt-btn" class="add-apartment-btn" type="button">+ Nuovo Appartamento</button>
+        </div>
+        <section id="apartments-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></section>
+      </section>
+      <section id="expenses" class="hidden"></section>
     </main>
   </div>
 
