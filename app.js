@@ -248,3 +248,73 @@ document.getElementById('form-add-expense').addEventListener('submit', async (e)
 
   const nuovaSpesa = {
     descrizione: document.getElementById('exp-desc').value.trim(),
+    importo: parseFloat(document.getElementById('exp-amount').value),
+  dataScadenza: document.getElementById('exp-date').value,
+  pagata: document.getElementById('exp-paid').checked
+  };
+  const speseAggiornate = [...(apt.spese || []), nuovaSpesa];
+  await updateDoc(doc(db, "apartments", aptId), { spese: speseAggiornate });
+  e.target.reset();
+  modalExp.classList.add('hidden');
+  modalExp.classList.remove('flex');
+  });
+  window.togglePagata = async (aptId, index) => {
+  const apt = apartmentsData.find(a => a.id === aptId);
+  const speseAggiornate = [...apt.spese];
+  speseAggiornate[index].pagata = !speseAggiornate[index].pagata;
+  await updateDoc(doc(db, "apartments", aptId), { spese: speseAggiornate });
+  };
+  window.eliminaSpesa = async (aptId, index) => {
+  if (!confirm("Eliminare questa spesa?")) return;
+  const apt = apartmentsData.find(a => a.id === aptId);
+  const speseAggiornate = apt.spese.filter((_, i) => i !== index);
+  await updateDoc(doc(db, "apartments", aptId), { spese: speseAggiornate });
+  };
+  window.eliminaAppartamento = async (aptId) => {
+  if (!confirm("Sei sicuro di voler eliminare questo appartamento e tutte le sue spese?")) return;
+  await deleteDoc(doc(db, "apartments", aptId));
+  };
+  // ==========================================
+  // 7. EXPORT & IMPORT JSON
+  // ==========================================
+  window.esportaJSON = (aptId) => {
+  const apt = apartmentsData.find(a => a.id === aptId);
+  if (!apt) return;
+  // Rimuoviamo l'ID interno di Firestore prima di esportare
+  const { id, ...datiEsportabili } = apt;
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(datiEsportabili, null, 2));
+  const downloadAnchor = document.createElement('a');
+  downloadAnchor.setAttribute("href", dataStr);
+  downloadAnchor.setAttribute("download", ${apt.nome.replace(/\s+/g, '_')}.json);
+  document.body.appendChild(downloadAnchor);
+  downloadAnchor.click();
+  downloadAnchor.remove();
+  };
+document.getElementById('import-json-input').addEventListener('change', (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+  try {
+  const dati = JSON.parse(e.target.result);
+  if (!dati.nome || !Array.isArray(dati.spese)) {
+  throw new Error("Formato non valido");
+  }
+  const users = Array.isArray(dati.authorizedUsers) ? dati.authorizedUsers : [];
+  if (!users.includes(currentUser.email.toLowerCase())) {
+  users.push(currentUser.email.toLowerCase());
+}
+await addDoc(collection(db, "apartments"), {
+  nome: dati.nome,
+  indirizzo: dati.indirizzo || "Indirizzo non specificato",
+  authorizedUsers: users,
+  spese: dati.spese
+});
+alert(Appartamento "${dati.nome}" importato con successo!);
+} catch (err) {
+alert("Errore: il file JSON selezionato non è valido.");
+}
+event.target.value = ''; // Reset input
+};
+reader.readAsText(file);
+});
