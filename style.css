@@ -239,6 +239,13 @@ body {
 
 .stat-orange { color: #e35d1f; }
 .stat-gold { color: #9a7800; }
+.stat-apartment-name {
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 22px;
+  line-height: 1.15;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
 
 .recent-section { margin-bottom: 48px; }
 
