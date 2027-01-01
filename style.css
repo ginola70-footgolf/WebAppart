@@ -247,6 +247,17 @@ body {
   overflow-wrap: anywhere;
 }
 
+.apartment-address-section { margin-bottom: 40px; }
+
+.apartment-address-value {
+  margin: 0;
+  padding: 18px;
+  background: #fff;
+  border: 1px solid #d0d0d0;
+  border-radius: 6px;
+  color: #606a76;
+}
+
 .recent-section { margin-bottom: 48px; }
 
 .section-rule {
@@ -317,6 +328,15 @@ body {
 .expenses-table th:nth-child(3), .expenses-table td:nth-child(3) { width: 18%; }
 .expenses-table th:nth-child(4), .expenses-table td:nth-child(4) { width: 16%; }
 .expenses-table th:nth-child(5), .expenses-table td:nth-child(5) { width: 25%; }
+.apartment-expenses-table th:nth-child(1), .apartment-expenses-table td:nth-child(1) { width: 14%; }
+.apartment-expenses-table th:nth-child(2), .apartment-expenses-table td:nth-child(2) { width: 15%; }
+.apartment-expenses-table th:nth-child(3), .apartment-expenses-table td:nth-child(3) { width: 13%; }
+.apartment-expenses-table th:nth-child(4), .apartment-expenses-table td:nth-child(4) { width: 13%; }
+.apartment-expenses-table th:nth-child(5), .apartment-expenses-table td:nth-child(5) { width: 15%; }
+.apartment-expenses-table th:nth-child(6), .apartment-expenses-table td:nth-child(6) { width: 30%; }
+.apartment-income-table th:nth-child(1), .apartment-income-table td:nth-child(1) { width: 20%; }
+.apartment-income-table th:nth-child(2), .apartment-income-table td:nth-child(2) { width: 55%; }
+.apartment-income-table th:nth-child(3), .apartment-income-table td:nth-child(3) { width: 25%; }
 
 .expense-date,
 .expense-apartment,
