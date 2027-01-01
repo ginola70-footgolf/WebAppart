@@ -29,6 +29,13 @@ const authSection = document.getElementById('auth-section');
 const appSection = document.getElementById('app-section');
 const loginForm = document.getElementById('login-form');
 const authError = document.getElementById('auth-error');
+const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[character]));
 
 // ==========================================
 // 2. GESTIONE AUTENTICAZIONE
@@ -89,6 +96,7 @@ function ascoltaAppartamenti(userEmail) {
 function renderDashboard() {
   let totaleSpese = 0;
   let totaleDaPagare = 0;
+  let totaleEntrate = 0;
   let alerts = [];
 
   const oggi = new Date();
@@ -97,6 +105,10 @@ function renderDashboard() {
   limiteAlert.setDate(oggi.getDate() + 7); // Alert entro 7 giorni
 
   apartmentsData.forEach(apt => {
+    (apt.entrate || []).forEach(entrata => {
+      totaleEntrate += parseFloat(entrata.importo) || 0;
+    });
+
     const spese = apt.spese || [];
     spese.forEach(spesa => {
       const importo = parseFloat(spesa.importo) || 0;
@@ -123,6 +135,7 @@ function renderDashboard() {
   document.getElementById('stat-apartments').textContent = apartmentsData.length;
   document.getElementById('stat-total-expenses').textContent = `€ ${totaleSpese.toFixed(2)}`;
   document.getElementById('stat-unpaid-expenses').textContent = `€ ${totaleDaPagare.toFixed(2)}`;
+  document.getElementById('stat-total-income').textContent = `€ ${totaleEntrate.toFixed(2)}`;
 
   const alertsContainer = document.getElementById('alerts-container');
   const alertsList = document.getElementById('alerts-list');
@@ -144,7 +157,7 @@ function renderDashboard() {
 }
 
 // ==========================================
-// 5. RENDER APPARTAMENTI E SPESE
+// 5. RENDER APPARTAMENTI, SPESE ED ENTRATE
 // ==========================================
 function renderApartments() {
   const grid = document.getElementById('apartments-grid');
@@ -157,6 +170,7 @@ function renderApartments() {
 
   apartmentsData.forEach(apt => {
     const spese = apt.spese || [];
+    const entrate = apt.entrate || [];
     const card = document.createElement('div');
     card.className = "bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between p-5";
 
@@ -179,6 +193,20 @@ function renderApartments() {
           `).join('')}
         </div>`;
 
+    let entrateHTML = entrate.length === 0
+      ? `<p class="text-sm text-slate-400 italic py-2">Nessuna entrata registrata.</p>`
+      : `<div class="space-y-2 max-h-60 overflow-y-auto custom-scrollbar pr-1 mt-3">
+          ${entrate.map((entrata, idx) => `
+            <div class="flex justify-between items-center p-2.5 rounded-lg border bg-emerald-50 border-emerald-200">
+              <div>
+                <p class="font-medium text-sm">${escapeHTML(entrata.descrizione)}</p>
+                <p class="text-xs text-slate-500">Data: ${escapeHTML(entrata.data)} • <strong>€ ${parseFloat(entrata.importo).toFixed(2)}</strong></p>
+              </div>
+              <button onclick="eliminaEntrata('${apt.id}', ${idx})" class="text-red-400 hover:text-red-600 text-sm font-bold px-1" title="Elimina entrata">✕</button>
+            </div>
+          `).join('')}
+        </div>`;
+
     card.innerHTML = `
       <div>
         <div class="flex justify-between items-start border-b pb-3">
@@ -192,12 +220,21 @@ function renderApartments() {
           </div>
         </div>
         ${speseHTML}
+        <div class="mt-4 pt-3 border-t">
+          <h4 class="font-semibold text-sm text-emerald-800">Entrate</h4>
+          ${entrateHTML}
+        </div>
       </div>
       <div class="mt-4 pt-3 border-t flex justify-between items-center">
         <span class="text-xs text-slate-400">Utenti: ${apt.authorizedUsers.length}</span>
-        <button onclick="apriModaleSpesa('${apt.id}')" class="text-sm bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold px-3 py-1.5 rounded-lg transition">
-          + Aggiungi Spesa
-        </button>
+        <div class="flex flex-wrap justify-end gap-2">
+          <button onclick="apriModaleEntrata('${apt.id}')" class="text-sm bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold px-3 py-1.5 rounded-lg transition">
+            + Aggiungi Entrata
+          </button>
+          <button onclick="apriModaleSpesa('${apt.id}')" class="text-sm bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold px-3 py-1.5 rounded-lg transition">
+            + Aggiungi Spesa
+          </button>
+        </div>
       </div>
     `;
     grid.appendChild(card);
@@ -226,7 +263,8 @@ document.getElementById('form-add-apt').addEventListener('submit', async (e) => 
     nome,
     indirizzo,
     authorizedUsers,
-    spese: []
+    spese: [],
+    entrate: []
   });
 
   e.target.reset();
@@ -235,6 +273,36 @@ document.getElementById('form-add-apt').addEventListener('submit', async (e) => 
 });
 
 const modalExp = document.getElementById('modal-expense');
+const modalIncome = document.getElementById('modal-income');
+window.apriModaleEntrata = (aptId) => {
+  document.getElementById('income-apt-id').value = aptId;
+  modalIncome.classList.remove('hidden');
+  modalIncome.classList.add('flex');
+};
+document.getElementById('close-income-modal').onclick = () => {
+  modalIncome.classList.add('hidden');
+  modalIncome.classList.remove('flex');
+};
+
+document.getElementById('form-add-income').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const aptId = document.getElementById('income-apt-id').value;
+  const apt = apartmentsData.find(a => a.id === aptId);
+  if (!apt) return;
+
+  const nuovaEntrata = {
+    descrizione: document.getElementById('income-desc').value.trim(),
+    importo: parseFloat(document.getElementById('income-amount').value),
+    data: document.getElementById('income-date').value
+  };
+  await updateDoc(doc(db, "apartments", aptId), {
+    entrate: [...(apt.entrate || []), nuovaEntrata]
+  });
+  e.target.reset();
+  modalIncome.classList.add('hidden');
+  modalIncome.classList.remove('flex');
+});
+
 window.apriModaleSpesa = (aptId) => {
   document.getElementById('exp-apt-id').value = aptId;
   modalExp.classList.remove('hidden');
@@ -272,8 +340,15 @@ document.getElementById('form-add-expense').addEventListener('submit', async (e)
   const speseAggiornate = apt.spese.filter((_, i) => i !== index);
   await updateDoc(doc(db, "apartments", aptId), { spese: speseAggiornate });
   };
+  window.eliminaEntrata = async (aptId, index) => {
+  if (!confirm("Eliminare questa entrata?")) return;
+  const apt = apartmentsData.find(a => a.id === aptId);
+  if (!apt) return;
+  const entrateAggiornate = (apt.entrate || []).filter((_, i) => i !== index);
+  await updateDoc(doc(db, "apartments", aptId), { entrate: entrateAggiornate });
+  };
   window.eliminaAppartamento = async (aptId) => {
-  if (!confirm("Sei sicuro di voler eliminare questo appartamento e tutte le sue spese?")) return;
+  if (!confirm("Sei sicuro di voler eliminare questo appartamento, tutte le sue spese e le sue entrate?")) return;
   await deleteDoc(doc(db, "apartments", aptId));
   };
   // ==========================================
@@ -312,7 +387,8 @@ await addDoc(collection(db, "apartments"), {
   nome: dati.nome,
   indirizzo: dati.indirizzo || "Indirizzo non specificato",
   authorizedUsers: users,
-  spese: dati.spese
+  spese: dati.spese,
+  entrate: Array.isArray(dati.entrate) ? dati.entrate : []
 });
       alert(`Appartamento "${dati.nome}" importato con successo!`);
     } catch (err) {

@@ -47,7 +47,7 @@
       <!-- DASHBOARD RIEPILOGO -->
       <section>
         <h2 class="text-xl font-bold mb-4 text-slate-700">Dashboard Riepilogo</h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-indigo-500">
             <p class="text-sm text-slate-500">Appartamenti Gestiti</p>
             <p id="stat-apartments" class="text-2xl font-bold mt-1">0</p>
@@ -59,6 +59,10 @@
           <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-amber-500">
             <p class="text-sm text-slate-500">Da Pagare</p>
             <p id="stat-unpaid-expenses" class="text-2xl font-bold mt-1 text-amber-600">€ 0,00</p>
+          </div>
+          <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-emerald-500">
+            <p class="text-sm text-slate-500">Totale Entrate Registrate</p>
+            <p id="stat-total-income" class="text-2xl font-bold mt-1 text-emerald-700">€ 0,00</p>
           </div>
         </div>
 
@@ -111,6 +115,34 @@
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" id="close-apt-modal" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Annulla</button>
           <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg">Salva</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE AGGIUNGI ENTRATA -->
+  <div id="modal-income" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-xl p-6 w-full max-w-md space-y-4">
+      <h3 class="text-lg font-bold">Aggiungi Entrata</h3>
+      <form id="form-add-income" class="space-y-3">
+        <input type="hidden" id="income-apt-id">
+        <div>
+          <label class="block text-sm font-medium">Descrizione</label>
+          <input type="text" id="income-desc" placeholder="Es. Affitto" required class="w-full border rounded-lg p-2">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium">Importo (€)</label>
+            <input type="number" min="0.01" step="0.01" id="income-amount" required class="w-full border rounded-lg p-2">
+          </div>
+          <div>
+            <label class="block text-sm font-medium">Data</label>
+            <input type="date" id="income-date" required class="w-full border rounded-lg p-2">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="close-income-modal" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Annulla</button>
+          <button type="submit" class="px-4 py-2 bg-emerald-600 text-white rounded-lg">Aggiungi</button>
         </div>
       </form>
     </div>
