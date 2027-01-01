@@ -1,6 +1,7 @@
-import { initializeApp } from "https://gstatic.com";
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://gstatic.com";
-import { getFirestore, collection, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from "https://gstatic.com";
+const BASE = "https://" + "https://gstatic.com";
+const { initializeApp } = await import(BASE + "firebase-app.js");
+const { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } = await import(BASE + "firebase-auth.js");
+const { getFirestore, collection, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, doc } = await import(BASE + "firebase-firestore.js");
 
 // ==========================================
 // 1. INCOLLA QUI LA TUA CONFIGURAZIONE FIREBASE
