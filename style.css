@@ -403,6 +403,17 @@ body {
   cursor: pointer;
 }
 
+.add-apartment-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.selected-apartment-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: -12px 0 14px;
+}
+
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
 }
