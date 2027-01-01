@@ -1,0 +1,250 @@
+import { initializeApp } from "https://gstatic.com";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://gstatic.com";
+import { getFirestore, collection, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from "https://gstatic.com";
+
+// ==========================================
+// 1. INCOLLA QUI LA TUA CONFIGURAZIONE FIREBASE
+// ==========================================
+const firebaseConfig = {
+  apiKey: "LA_TUA_API_KEY",
+  authDomain: "IL_TUO_https://firebaseapp.com",
+  projectId: "IL_TUO_PROJECT_ID",
+  storageBucket: "IL_TUO_https://appspot.com",
+  messagingSenderId: "IL_TUO_SENDER_ID",
+  appId: "IL_TUO_APP_ID"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser = null;
+let apartmentsData = [];
+let unsubscribeSnapshot = null;
+
+// Elementi DOM
+const authSection = document.getElementById('auth-section');
+const appSection = document.getElementById('app-section');
+const loginForm = document.getElementById('login-form');
+const authError = document.getElementById('auth-error');
+
+// ==========================================
+// 2. GESTIONE AUTENTICAZIONE
+// ==========================================
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    currentUser = user;
+    document.getElementById('user-email-display').textContent = user.email;
+    authSection.classList.add('hidden');
+    appSection.classList.remove('hidden');
+    ascoltaAppartamenti(user.email);
+  } else {
+    currentUser = null;
+    if (unsubscribeSnapshot) unsubscribeSnapshot();
+    authSection.classList.remove('hidden');
+    appSection.classList.add('hidden');
+  }
+});
+
+loginForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  authError.classList.add('hidden');
+
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+  } catch (error) {
+    authError.textContent = "Credenziali non valide o utente non abilitato.";
+    authError.classList.remove('hidden');
+  }
+});
+
+document.getElementById('logout-btn').addEventListener('click', () => signOut(auth));
+
+// ==========================================
+// 3. LETTURA DATI IN TEMPO REALE (FIRESTORE)
+// ==========================================
+function ascoltaAppartamenti(userEmail) {
+  const q = query(
+    collection(db, "apartments"),
+    where("authorizedUsers", "array-contains", userEmail.toLowerCase())
+  );
+
+  unsubscribeSnapshot = onSnapshot(q, (snapshot) => {
+    apartmentsData = [];
+    snapshot.forEach((doc) => {
+      apartmentsData.push({ id: doc.id, ...doc.data() });
+    });
+    renderDashboard();
+    renderApartments();
+  });
+}
+
+// ==========================================
+// 4. DASHBOARD & ALERT SCADENZE
+// ==========================================
+function renderDashboard() {
+  let totaleSpese = 0;
+  let totaleDaPagare = 0;
+  let alerts = [];
+
+  const oggi = new Date();
+  oggi.setHours(0, 0, 0, 0);
+  const limiteAlert = new Date(oggi);
+  limiteAlert.setDate(oggi.getDate() + 7); // Alert entro 7 giorni
+
+  apartmentsData.forEach(apt => {
+    const spese = apt.spese || [];
+    spese.forEach(spesa => {
+      const importo = parseFloat(spesa.importo) || 0;
+      totaleSpese += importo;
+
+      if (!spesa.pagata) {
+        totaleDaPagare += importo;
+        const dataScad = new Date(spesa.dataScadenza);
+        dataScad.setHours(0, 0, 0, 0);
+
+        if (dataScad <= limiteAlert) {
+          alerts.push({
+            aptNome: apt.nome,
+            descrizione: spesa.descrizione,
+            importo: importo,
+            dataScadenza: spesa.dataScadenza,
+            scaduta: dataScad < oggi
+          });
+        }
+      }
+    });
+  });
+
+  document.getElementById('stat-apartments').textContent = apartmentsData.length;
+  document.getElementById('stat-total-expenses').textContent = `€ ${totaleSpese.toFixed(2)}`;
+  document.getElementById('stat-unpaid-expenses').textContent = `€ ${totaleDaPagare.toFixed(2)}`;
+
+  const alertsContainer = document.getElementById('alerts-container');
+  const alertsList = document.getElementById('alerts-list');
+  alertsList.innerHTML = '';
+
+  if (alerts.length > 0) {
+    alertsContainer.classList.remove('hidden');
+    alerts.forEach(a => {
+      const li = document.createElement('li');
+      const badge = a.scaduta 
+        ? `<span class="font-bold underline">SCADUTA</span>` 
+        : `<span class="font-semibold">In scadenza</span>`;
+      li.innerHTML = `• <strong>${a.aptNome}</strong>: ${a.descrizione} (€ ${a.importo.toFixed(2)}) - ${badge} il ${a.dataScadenza}`;
+      alertsList.appendChild(li);
+    });
+  } else {
+    alertsContainer.classList.add('hidden');
+  }
+}
+
+// ==========================================
+// 5. RENDER APPARTAMENTI E SPESE
+// ==========================================
+function renderApartments() {
+  const grid = document.getElementById('apartments-grid');
+  grid.innerHTML = '';
+
+  if (apartmentsData.length === 0) {
+    grid.innerHTML = `<p class="text-slate-500 col-span-2 text-center py-8">Nessun appartamento associato a questo account.</p>`;
+    return;
+  }
+
+  apartmentsData.forEach(apt => {
+    const spese = apt.spese || [];
+    const card = document.createElement('div');
+    card.className = "bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between p-5";
+
+    let speseHTML = spese.length === 0 
+      ? `<p class="text-sm text-slate-400 italic py-2">Nessuna spesa registrata.</p>`
+      : `<div class="space-y-2 max-h-60 overflow-y-auto custom-scrollbar pr-1 mt-3">
+          ${spese.map((s, idx) => `
+            <div class="flex justify-between items-center p-2.5 rounded-lg border ${s.pagata ? 'bg-slate-50 border-slate-200 opacity-70' : 'bg-white border-slate-300'}">
+              <div>
+                <p class="font-medium text-sm ${s.pagata ? 'line-through text-slate-500' : ''}">${s.descrizione}</p>
+                <p class="text-xs text-slate-500">Scad: ${s.dataScadenza} • <strong>€ ${parseFloat(s.importo).toFixed(2)}</strong></p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="togglePagata('${apt.id}', ${idx})" class="text-xs px-2 py-1 rounded ${s.pagata ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                  ${s.pagata ? 'Pagata ✓' : 'Da pagare'}
+                </button>
+                <button onclick="eliminaSpesa('${apt.id}', ${idx})" class="text-red-400 hover:text-red-600 text-sm font-bold px-1" title="Elimina spesa">✕</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>`;
+
+    card.innerHTML = `
+      <div>
+        <div class="flex justify-between items-start border-b pb-3">
+          <div>
+            <h3 class="font-bold text-lg text-slate-800">${apt.nome}</h3>
+            <p class="text-xs text-slate-500">${apt.indirizzo}</p>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="esportaJSON('${apt.id}')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded font-medium" title="Scarica backup JSON">📥 JSON</button>
+            <button onclick="eliminaAppartamento('${apt.id}')" class="text-xs bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1.5 rounded font-medium" title="Elimina appartamento">🗑️</button>
+          </div>
+        </div>
+        ${speseHTML}
+      </div>
+      <div class="mt-4 pt-3 border-t flex justify-between items-center">
+        <span class="text-xs text-slate-400">Utenti: ${apt.authorizedUsers.length}</span>
+        <button onclick="apriModaleSpesa('${apt.id}')" class="text-sm bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold px-3 py-1.5 rounded-lg transition">
+          + Aggiungi Spesa
+        </button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ==========================================
+// 6. AGGIUNTA / MODIFICA APPARTAMENTI E SPESE
+// ==========================================
+const modalApt = document.getElementById('modal-apt');
+document.getElementById('open-add-apt-btn').onclick = () => { modalApt.classList.remove('hidden'); modalApt.classList.add('flex'); };
+document.getElementById('close-apt-modal').onclick = () => { modalApt.classList.add('hidden'); modalApt.classList.remove('flex'); };
+
+document.getElementById('form-add-apt').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const nome = document.getElementById('apt-name').value.trim();
+  const indirizzo = document.getElementById('apt-address').value.trim();
+  const extraUsers = document.getElementById('apt-users').value
+    .split(',')
+    .map(email => email.trim().toLowerCase())
+    .filter(email => email.length > 0);
+
+  const authorizedUsers = Array.from(new Set([currentUser.email.toLowerCase(), ...extraUsers]));
+
+  await addDoc(collection(db, "apartments"), {
+    nome,
+    indirizzo,
+    authorizedUsers,
+    spese: []
+  });
+
+  e.target.reset();
+  modalApt.classList.add('hidden');
+  modalApt.classList.remove('flex');
+});
+
+const modalExp = document.getElementById('modal-expense');
+window.apriModaleSpesa = (aptId) => {
+  document.getElementById('exp-apt-id').value = aptId;
+  modalExp.classList.remove('hidden');
+  modalExp.classList.add('flex');
+};
+document.getElementById('close-exp-modal').onclick = () => { modalExp.classList.add('hidden'); modalExp.classList.remove('flex'); };
+
+document.getElementById('form-add-expense').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const aptId = document.getElementById('exp-apt-id').value;
+  const apt = apartmentsData.find(a => a.id === aptId);
+  if (!apt) return;
+
+  const nuovaSpesa = {
+    descrizione: document.getElementById('exp-desc').value.trim(),
