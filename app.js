@@ -218,22 +218,13 @@ function renderDashboard() {
 
     expenses.forEach(spesa => {
       const description = String(spesa.descrizione || '');
-      const lowerDescription = description.toLowerCase();
-      let category = 'Ardea';
-      let badgeClass = '';
-      if (lowerDescription.includes('luz') || lowerDescription.includes('luce') || lowerDescription.includes('gas')) {
-        category = lowerDescription.includes('luce') ? 'Luce' : 'Gas';
-        badgeClass = 'neutral';
-      } else if (lowerDescription.includes('quota') || lowerDescription.includes('mamma') || lowerDescription.includes('claudio')) {
-        category = 'Quote';
-        badgeClass = 'gold';
-      }
+      const causale = String(spesa.causale || description || '—');
 
       const row = document.createElement('tr');
       row.innerHTML = `
         <td><span class="expense-date">${escapeHTML(formatItalianDate(spesa.dataScadenza))}</span></td>
         <td><span class="expense-apartment">${escapeHTML(apartment.nome)}</span></td>
-        <td><span class="expense-badge ${badgeClass}">${escapeHTML(category)}</span></td>
+        <td><span class="expense-detail">${escapeHTML(causale)}</span></td>
         <td><span class="expense-amount">€ ${escapeHTML(formatNumber(spesa.importo))}</span></td>
         <td><span class="expense-badge ${spesa.pagata ? 'neutral' : ''}">${spesa.pagata ? 'Pagata' : 'Da pagare'}</span></td>
         <td><span class="expense-detail">${escapeHTML(description)}</span></td>
@@ -247,7 +238,7 @@ function renderDashboard() {
     body.innerHTML = '';
 
     if (!apartment) {
-      body.innerHTML = '<tr><td colspan="3" class="text-center">Nessuna entrata disponibile</td></tr>';
+      body.innerHTML = '<tr><td colspan="4" class="text-center">Nessuna entrata disponibile</td></tr>';
       return;
     }
 
@@ -255,7 +246,7 @@ function renderDashboard() {
       .sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
 
     if (incomes.length === 0) {
-      body.innerHTML = '<tr><td colspan="3" class="text-center">Nessuna entrata registrata</td></tr>';
+      body.innerHTML = '<tr><td colspan="4" class="text-center">Nessuna entrata registrata</td></tr>';
       return;
     }
 
@@ -263,6 +254,7 @@ function renderDashboard() {
       const row = document.createElement('tr');
       row.innerHTML = `
         <td><span class="expense-date">${escapeHTML(formatItalianDate(entrata.data))}</span></td>
+        <td><span class="expense-detail">${escapeHTML(entrata.causale || entrata.descrizione || '')}</span></td>
         <td><span class="expense-detail">${escapeHTML(entrata.descrizione || '')}</span></td>
         <td><span class="expense-amount">€ ${escapeHTML(formatNumber(entrata.importo))}</span></td>
       `;
@@ -324,6 +316,7 @@ function renderApartments() {
             <div class="flex justify-between items-center p-2.5 rounded-lg border ${s.pagata ? 'bg-slate-50 border-slate-200 opacity-70' : 'bg-white border-slate-300'}">
               <div>
                 <p class="font-medium text-sm ${s.pagata ? 'line-through text-slate-500' : ''}">${s.descrizione}</p>
+                <p class="text-xs text-slate-500">Causale: ${escapeHTML(s.causale || s.descrizione || '')}</p>
                 <p class="text-xs text-slate-500">Scad: ${s.dataScadenza} • <strong>${formatCurrency(s.importo)}</strong></p>
               </div>
               <div class="flex items-center gap-2">
@@ -343,6 +336,7 @@ function renderApartments() {
             <div class="flex justify-between items-center p-2.5 rounded-lg border bg-emerald-50 border-emerald-200">
               <div>
                 <p class="font-medium text-sm">${escapeHTML(entrata.descrizione)}</p>
+                <p class="text-xs text-slate-500">Causale: ${escapeHTML(entrata.causale || entrata.descrizione || '')}</p>
                 <p class="text-xs text-slate-500">Data: ${escapeHTML(entrata.data)} • <strong>${formatCurrency(entrata.importo)}</strong></p>
               </div>
               <button onclick="eliminaEntrata('${apt.id}', ${idx})" class="text-red-400 hover:text-red-600 text-sm font-bold px-1" title="Elimina entrata">✕</button>
@@ -435,6 +429,7 @@ document.getElementById('form-add-income').addEventListener('submit', async (e) 
 
   const nuovaEntrata = {
     descrizione: document.getElementById('income-desc').value.trim(),
+    causale: document.getElementById('income-causale').value.trim(),
     importo: parseFloat(document.getElementById('income-amount').value),
     data: document.getElementById('income-date').value
   };
@@ -461,6 +456,7 @@ document.getElementById('form-add-expense').addEventListener('submit', async (e)
 
   const nuovaSpesa = {
     descrizione: document.getElementById('exp-desc').value.trim(),
+    causale: document.getElementById('exp-causale').value.trim(),
     importo: parseFloat(document.getElementById('exp-amount').value),
   dataScadenza: document.getElementById('exp-date').value,
   pagata: document.getElementById('exp-paid').checked
@@ -503,6 +499,14 @@ window.esportaJSON = (aptId) => {
 
   // Rimuoviamo l'ID interno di Firestore prima di esportare
   const { id, ...datiEsportabili } = apt;
+  datiEsportabili.spese = (apt.spese || []).map(spesa => ({
+    ...spesa,
+    causale: spesa.causale || spesa.descrizione || ''
+  }));
+  datiEsportabili.entrate = (apt.entrate || []).map(entrata => ({
+    ...entrata,
+    causale: entrata.causale || entrata.descrizione || ''
+  }));
   const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(datiEsportabili, null, 2));
   const downloadAnchor = document.createElement('a');
   downloadAnchor.setAttribute("href", dataStr);
@@ -530,8 +534,14 @@ await addDoc(collection(db, "apartments"), {
   nome: dati.nome,
   indirizzo: dati.indirizzo || "Indirizzo non specificato",
   authorizedUsers: users,
-  spese: dati.spese,
-  entrate: Array.isArray(dati.entrate) ? dati.entrate : []
+  spese: dati.spese.map(spesa => ({
+    ...spesa,
+    causale: spesa.causale || spesa.descrizione || ''
+  })),
+  entrate: (Array.isArray(dati.entrate) ? dati.entrate : []).map(entrata => ({
+    ...entrata,
+    causale: entrata.causale || entrata.descrizione || ''
+  }))
 });
       alert(`Appartamento "${dati.nome}" importato con successo!`);
     } catch (err) {
