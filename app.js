@@ -245,18 +245,13 @@ function renderMonthlyChart() {
   const larghezzaGrafico = larghezza - margine.sinistra - margine.destra;
   const altezzaGrafico = altezza - margine.alto - margine.basso;
   const baseY = margine.alto + altezzaGrafico;
-  const formatoAsse = new Intl.NumberFormat('it-IT', {
-    style: 'currency',
-    currency: 'EUR',
-    maximumFractionDigits: 0
-  });
   const elementi = [];
 
   for (let tick = 0; tick <= 4; tick++) {
     const valore = scala * tick / 4;
     const y = baseY - altezzaGrafico * tick / 4;
     elementi.push(`<line x1="${margine.sinistra}" y1="${y}" x2="${larghezza - margine.destra}" y2="${y}" stroke="#e2e8f0"/>`);
-    elementi.push(`<text x="${margine.sinistra - 10}" y="${y + 4}" text-anchor="end" fill="#64748b" font-size="12">${formatoAsse.format(valore)}</text>`);
+    elementi.push(`<text x="${margine.sinistra - 10}" y="${y + 4}" text-anchor="end" fill="#64748b" font-size="12">${formatCurrency(valore)}</text>`);
   }
 
   const larghezzaGruppo = larghezzaGrafico / 12;
