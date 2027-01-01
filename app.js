@@ -154,7 +154,7 @@ function renderDashboard() {
   document.getElementById('stat-unpaid-expenses').textContent = formatCurrency(totaleDaPagare);
   document.getElementById('stat-total-income').textContent = formatCurrency(totaleEntrate);
   document.getElementById('stat-net-balance').textContent = formatCurrency(totaleEntrate - totaleSpese);
-  document.getElementById('stat-apartments-count').textContent = String(apartmentsData.length);
+  document.getElementById('stat-apartment-name').textContent = apartment?.nome || 'Nessuno';
 
   const currentYear = new Date().getFullYear();
   const yearExpenses = (apartment?.spese || []).reduce((total, spesa) => {
