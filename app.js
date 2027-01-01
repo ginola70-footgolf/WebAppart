@@ -310,11 +310,11 @@ await addDoc(collection(db, "apartments"), {
   authorizedUsers: users,
   spese: dati.spese
 });
-alert(Appartamento "${dati.nome}" importato con successo!);
-} catch (err) {
-alert("Errore: il file JSON selezionato non è valido.");
-}
-event.target.value = ''; // Reset input
-};
-reader.readAsText(file);
+      alert(`Appartamento "${dati.nome}" importato con successo!`);
+    } catch (err) {
+      alert("Errore: il file JSON selezionato non è valido.");
+    }
+    event.target.value = ''; // Reset input
+  };
+  reader.readAsText(file);
 });
