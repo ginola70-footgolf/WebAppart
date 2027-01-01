@@ -277,19 +277,21 @@ document.getElementById('form-add-expense').addEventListener('submit', async (e)
   // ==========================================
   // 7. EXPORT & IMPORT JSON
   // ==========================================
-  window.esportaJSON = (aptId) => {
+window.esportaJSON = (aptId) => {
   const apt = apartmentsData.find(a => a.id === aptId);
   if (!apt) return;
+
   // Rimuoviamo l'ID interno di Firestore prima di esportare
   const { id, ...datiEsportabili } = apt;
   const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(datiEsportabili, null, 2));
   const downloadAnchor = document.createElement('a');
   downloadAnchor.setAttribute("href", dataStr);
-  downloadAnchor.setAttribute("download", ${apt.nome.replace(/\s+/g, '_')}.json);
+  downloadAnchor.setAttribute("download", `${apt.nome.replace(/\s+/g, '_')}.json`);
   document.body.appendChild(downloadAnchor);
   downloadAnchor.click();
   downloadAnchor.remove();
-  };
+};
+
 document.getElementById('import-json-input').addEventListener('change', (event) => {
   const file = event.target.files[0];
   if (!file) return;
