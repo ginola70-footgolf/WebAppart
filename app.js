@@ -187,7 +187,24 @@ function renderMonthlyChart() {
     ? selectedApartmentId
     : apartmentsData[0].id;
 
-  if (!yearInput.value) yearInput.value = new Date().getFullYear();
+  const apartment = apartmentsData.find(apt => apt.id === apartmentSelect.value);
+  if (!yearInput.value) {
+    const anniConDati = [
+      ...(apartment.entrate || []).map(entrata => entrata.data),
+      ...(apartment.spese || []).map(spesa => spesa.dataScadenza)
+    ].map(data => /^(\d{4})-(\d{2})-\d{2}$/.exec(data || ''))
+      .filter(match => match
+        && Number(match[1]) >= 1900
+        && Number(match[1]) <= 9999
+        && Number(match[2]) >= 1
+        && Number(match[2]) <= 12)
+      .map(match => Number(match[1]));
+
+    yearInput.value = anniConDati.length
+      ? Math.max(...anniConDati)
+      : new Date().getFullYear();
+  }
+
   const year = Number(yearInput.value);
   if (!Number.isInteger(year) || year < 1900 || year > 9999) {
     chart.replaceChildren();
@@ -197,7 +214,6 @@ function renderMonthlyChart() {
     return;
   }
 
-  const apartment = apartmentsData.find(apt => apt.id === apartmentSelect.value);
   const entrateMensili = Array(12).fill(0);
   const usciteMensili = Array(12).fill(0);
   const aggiungiImporto = (lista, data, importo) => {
