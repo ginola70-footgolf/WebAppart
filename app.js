@@ -155,10 +155,13 @@ function renderDashboard() {
   document.getElementById('stat-total-income').textContent = formatCurrency(totaleEntrate);
   document.getElementById('stat-net-balance').textContent = formatCurrency(totaleEntrate - totaleSpese);
   document.getElementById('stat-apartment-name').textContent = apartment?.nome || 'Nessuno';
-  document.getElementById('selected-apartment-address').textContent =
-    apartment?.indirizzo || 'Nessun appartamento selezionato';
+  const apartmentAddress = document.getElementById('selected-apartment-address');
+  if (apartmentAddress) {
+    apartmentAddress.textContent = apartment?.indirizzo || 'Nessun appartamento selezionato';
+  }
   document.getElementById('dashboard-add-expense-btn').disabled = !apartment;
   document.getElementById('dashboard-add-income-btn').disabled = !apartment;
+  document.getElementById('dashboard-delete-apartment-btn').disabled = !apartment;
 
   const currentYear = new Date().getFullYear();
   const yearExpenses = (apartment?.spese || []).reduce((total, spesa) => {
@@ -500,6 +503,10 @@ document.getElementById('form-add-expense').addEventListener('submit', async (e)
   if (!confirm("Sei sicuro di voler eliminare questo appartamento, tutte le sue spese e le sue entrate?")) return;
   await deleteDoc(doc(db, "apartments", aptId));
   };
+  document.getElementById('dashboard-delete-apartment-btn').addEventListener('click', () => {
+  const aptId = document.getElementById('dashboard-apartment').value;
+  if (aptId) window.eliminaAppartamento(aptId);
+  });
   // ==========================================
   // 7. EXPORT & IMPORT JSON
   // ==========================================
