@@ -29,6 +29,11 @@ const authSection = document.getElementById('auth-section');
 const appSection = document.getElementById('app-section');
 const loginForm = document.getElementById('login-form');
 const authError = document.getElementById('auth-error');
+const euroFormatter = new Intl.NumberFormat('it-IT', {
+  style: 'currency',
+  currency: 'EUR'
+});
+const formatCurrency = (value) => euroFormatter.format(Number.isFinite(Number(value)) ? Number(value) : 0);
 const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (character) => ({
   '&': '&amp;',
   '<': '&lt;',
@@ -94,6 +99,23 @@ function ascoltaAppartamenti(userEmail) {
 // 4. DASHBOARD & ALERT SCADENZE
 // ==========================================
 function renderDashboard() {
+  const apartmentSelect = document.getElementById('dashboard-apartment');
+  const selectedApartmentId = apartmentSelect.value;
+  apartmentSelect.replaceChildren();
+  apartmentsData.forEach(apt => {
+    const option = document.createElement('option');
+    option.value = apt.id;
+    option.textContent = apt.nome;
+    apartmentSelect.appendChild(option);
+  });
+  apartmentSelect.disabled = apartmentsData.length === 0;
+  if (apartmentsData.length > 0) {
+    apartmentSelect.value = apartmentsData.some(apt => apt.id === selectedApartmentId)
+      ? selectedApartmentId
+      : apartmentsData[0].id;
+  }
+
+  const apartment = apartmentsData.find(apt => apt.id === apartmentSelect.value);
   let totaleSpese = 0;
   let totaleDaPagare = 0;
   let totaleEntrate = 0;
@@ -104,41 +126,40 @@ function renderDashboard() {
   const limiteAlert = new Date(oggi);
   limiteAlert.setDate(oggi.getDate() + 7); // Alert entro 7 giorni
 
-  apartmentsData.forEach(apt => {
-    (apt.entrate || []).forEach(entrata => {
-      totaleEntrate += parseFloat(entrata.importo) || 0;
-    });
-
-    const spese = apt.spese || [];
-    spese.forEach(spesa => {
-      const importo = parseFloat(spesa.importo) || 0;
-      totaleSpese += importo;
-
-      if (!spesa.pagata) {
-        totaleDaPagare += importo;
-        const dataScad = new Date(spesa.dataScadenza);
-        dataScad.setHours(0, 0, 0, 0);
-
-        if (dataScad <= limiteAlert) {
-          alerts.push({
-            aptNome: apt.nome,
-            descrizione: spesa.descrizione,
-            importo: importo,
-            dataScadenza: spesa.dataScadenza,
-            scaduta: dataScad < oggi
-          });
-        }
-      }
-    });
+  (apartment?.entrate || []).forEach(entrata => {
+    totaleEntrate += parseFloat(entrata.importo) || 0;
   });
 
-  document.getElementById('stat-apartments').textContent = apartmentsData.length;
-  document.getElementById('stat-total-expenses').textContent = `€ ${totaleSpese.toFixed(2)}`;
-  document.getElementById('stat-unpaid-expenses').textContent = `€ ${totaleDaPagare.toFixed(2)}`;
-  document.getElementById('stat-total-income').textContent = `€ ${totaleEntrate.toFixed(2)}`;
+  (apartment?.spese || []).forEach(spesa => {
+    const importo = parseFloat(spesa.importo) || 0;
+    totaleSpese += importo;
+
+    if (!spesa.pagata) {
+      totaleDaPagare += importo;
+      const dataScad = new Date(spesa.dataScadenza);
+      dataScad.setHours(0, 0, 0, 0);
+
+      if (dataScad <= limiteAlert) {
+        alerts.push({
+          descrizione: spesa.descrizione,
+          importo,
+          dataScadenza: spesa.dataScadenza,
+          scaduta: dataScad < oggi
+        });
+      }
+    }
+  });
+
+  document.getElementById('stat-total-expenses').textContent = formatCurrency(totaleSpese);
+  document.getElementById('stat-unpaid-expenses').textContent = formatCurrency(totaleDaPagare);
+  document.getElementById('stat-total-income').textContent = formatCurrency(totaleEntrate);
+  document.getElementById('stat-net-balance').textContent = formatCurrency(totaleEntrate - totaleSpese);
 
   const alertsContainer = document.getElementById('alerts-container');
   const alertsList = document.getElementById('alerts-list');
+  document.getElementById('alerts-title').textContent = apartment
+    ? `⚠️ Alert Scadenze — ${apartment.nome} (Scadute o entro 7 giorni)`
+    : '⚠️ Alert Scadenze (Scadute o entro 7 giorni)';
   alertsList.innerHTML = '';
 
   if (alerts.length > 0) {
@@ -148,7 +169,7 @@ function renderDashboard() {
       const badge = a.scaduta 
         ? `<span class="font-bold underline">SCADUTA</span>` 
         : `<span class="font-semibold">In scadenza</span>`;
-      li.innerHTML = `• <strong>${a.aptNome}</strong>: ${a.descrizione} (€ ${a.importo.toFixed(2)}) - ${badge} il ${a.dataScadenza}`;
+      li.innerHTML = `• ${escapeHTML(a.descrizione)} (${formatCurrency(a.importo)}) - ${badge} il ${escapeHTML(a.dataScadenza)}`;
       alertsList.appendChild(li);
     });
   } else {
@@ -159,33 +180,17 @@ function renderDashboard() {
 }
 
 function renderMonthlyChart() {
-  const apartmentSelect = document.getElementById('monthly-chart-apartment');
+  const apartmentSelect = document.getElementById('dashboard-apartment');
   const yearInput = document.getElementById('monthly-chart-year');
   const chart = document.getElementById('monthly-chart');
   const chartContainer = document.getElementById('monthly-chart-container');
   const emptyMessage = document.getElementById('monthly-chart-empty');
-  const selectedApartmentId = apartmentSelect.value;
-
-  apartmentSelect.replaceChildren();
-  apartmentsData.forEach(apt => {
-    const option = document.createElement('option');
-    option.value = apt.id;
-    option.textContent = apt.nome;
-    apartmentSelect.appendChild(option);
-  });
-
   if (apartmentsData.length === 0) {
-    apartmentSelect.disabled = true;
     chartContainer.classList.add('hidden');
     emptyMessage.textContent = 'Nessun appartamento disponibile per il grafico.';
     emptyMessage.classList.remove('hidden');
     return;
   }
-
-  apartmentSelect.disabled = false;
-  apartmentSelect.value = apartmentsData.some(apt => apt.id === selectedApartmentId)
-    ? selectedApartmentId
-    : apartmentsData[0].id;
 
   const apartment = apartmentsData.find(apt => apt.id === apartmentSelect.value);
   if (!yearInput.value) {
@@ -240,15 +245,18 @@ function renderMonthlyChart() {
   const larghezzaGrafico = larghezza - margine.sinistra - margine.destra;
   const altezzaGrafico = altezza - margine.alto - margine.basso;
   const baseY = margine.alto + altezzaGrafico;
-  const formatoAsse = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 0 });
-  const formatoValore = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
+  const formatoAsse = new Intl.NumberFormat('it-IT', {
+    style: 'currency',
+    currency: 'EUR',
+    maximumFractionDigits: 0
+  });
   const elementi = [];
 
   for (let tick = 0; tick <= 4; tick++) {
     const valore = scala * tick / 4;
     const y = baseY - altezzaGrafico * tick / 4;
     elementi.push(`<line x1="${margine.sinistra}" y1="${y}" x2="${larghezza - margine.destra}" y2="${y}" stroke="#e2e8f0"/>`);
-    elementi.push(`<text x="${margine.sinistra - 10}" y="${y + 4}" text-anchor="end" fill="#64748b" font-size="12">€ ${formatoAsse.format(valore)}</text>`);
+    elementi.push(`<text x="${margine.sinistra - 10}" y="${y + 4}" text-anchor="end" fill="#64748b" font-size="12">${formatoAsse.format(valore)}</text>`);
   }
 
   const larghezzaGruppo = larghezzaGrafico / 12;
@@ -259,8 +267,8 @@ function renderMonthlyChart() {
     const usciteAltezza = usciteMensili[indice] / scala * altezzaGrafico;
     const xEntrate = centro - larghezzaBarra - 1;
     const xUscite = centro + 1;
-    elementi.push(`<rect x="${xEntrate}" y="${baseY - entrateAltezza}" width="${larghezzaBarra}" height="${entrateAltezza}" rx="2" fill="#10b981"><title>${mese}: entrate ${formatoValore.format(entrateMensili[indice])}</title></rect>`);
-    elementi.push(`<rect x="${xUscite}" y="${baseY - usciteAltezza}" width="${larghezzaBarra}" height="${usciteAltezza}" rx="2" fill="#6366f1"><title>${mese}: uscite ${formatoValore.format(usciteMensili[indice])}</title></rect>`);
+    elementi.push(`<rect x="${xEntrate}" y="${baseY - entrateAltezza}" width="${larghezzaBarra}" height="${entrateAltezza}" rx="2" fill="#10b981"><title>${mese}: entrate ${formatCurrency(entrateMensili[indice])}</title></rect>`);
+    elementi.push(`<rect x="${xUscite}" y="${baseY - usciteAltezza}" width="${larghezzaBarra}" height="${usciteAltezza}" rx="2" fill="#6366f1"><title>${mese}: uscite ${formatCurrency(usciteMensili[indice])}</title></rect>`);
     elementi.push(`<text x="${centro}" y="${baseY + 24}" text-anchor="middle" fill="#475569" font-size="12">${mese}</text>`);
   });
 
@@ -270,7 +278,7 @@ function renderMonthlyChart() {
   emptyMessage.classList.add('hidden');
 }
 
-document.getElementById('monthly-chart-apartment').addEventListener('change', renderMonthlyChart);
+document.getElementById('dashboard-apartment').addEventListener('change', renderDashboard);
 document.getElementById('monthly-chart-year').addEventListener('input', renderMonthlyChart);
 
 // ==========================================
@@ -298,7 +306,7 @@ function renderApartments() {
             <div class="flex justify-between items-center p-2.5 rounded-lg border ${s.pagata ? 'bg-slate-50 border-slate-200 opacity-70' : 'bg-white border-slate-300'}">
               <div>
                 <p class="font-medium text-sm ${s.pagata ? 'line-through text-slate-500' : ''}">${s.descrizione}</p>
-                <p class="text-xs text-slate-500">Scad: ${s.dataScadenza} • <strong>€ ${parseFloat(s.importo).toFixed(2)}</strong></p>
+                <p class="text-xs text-slate-500">Scad: ${s.dataScadenza} • <strong>${formatCurrency(s.importo)}</strong></p>
               </div>
               <div class="flex items-center gap-2">
                 <button onclick="togglePagata('${apt.id}', ${idx})" class="text-xs px-2 py-1 rounded ${s.pagata ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
@@ -317,7 +325,7 @@ function renderApartments() {
             <div class="flex justify-between items-center p-2.5 rounded-lg border bg-emerald-50 border-emerald-200">
               <div>
                 <p class="font-medium text-sm">${escapeHTML(entrata.descrizione)}</p>
-                <p class="text-xs text-slate-500">Data: ${escapeHTML(entrata.data)} • <strong>€ ${parseFloat(entrata.importo).toFixed(2)}</strong></p>
+                <p class="text-xs text-slate-500">Data: ${escapeHTML(entrata.data)} • <strong>${formatCurrency(entrata.importo)}</strong></p>
               </div>
               <button onclick="eliminaEntrata('${apt.id}', ${idx})" class="text-red-400 hover:text-red-600 text-sm font-bold px-1" title="Elimina entrata">✕</button>
             </div>
