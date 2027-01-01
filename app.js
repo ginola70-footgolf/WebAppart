@@ -157,6 +157,8 @@ function renderDashboard() {
   document.getElementById('stat-apartment-name').textContent = apartment?.nome || 'Nessuno';
   document.getElementById('selected-apartment-address').textContent =
     apartment?.indirizzo || 'Nessun appartamento selezionato';
+  document.getElementById('dashboard-add-expense-btn').disabled = !apartment;
+  document.getElementById('dashboard-add-income-btn').disabled = !apartment;
 
   const currentYear = new Date().getFullYear();
   const yearExpenses = (apartment?.spese || []).reduce((total, spesa) => {
@@ -416,6 +418,10 @@ window.apriModaleEntrata = (aptId) => {
   modalIncome.classList.remove('hidden');
   modalIncome.classList.add('flex');
 };
+document.getElementById('dashboard-add-income-btn').addEventListener('click', () => {
+  const aptId = document.getElementById('dashboard-apartment').value;
+  if (aptId) window.apriModaleEntrata(aptId);
+});
 document.getElementById('close-income-modal').onclick = () => {
   modalIncome.classList.add('hidden');
   modalIncome.classList.remove('flex');
@@ -446,6 +452,10 @@ window.apriModaleSpesa = (aptId) => {
   modalExp.classList.remove('hidden');
   modalExp.classList.add('flex');
 };
+document.getElementById('dashboard-add-expense-btn').addEventListener('click', () => {
+  const aptId = document.getElementById('dashboard-apartment').value;
+  if (aptId) window.apriModaleSpesa(aptId);
+});
 document.getElementById('close-exp-modal').onclick = () => { modalExp.classList.add('hidden'); modalExp.classList.remove('flex'); };
 
 document.getElementById('form-add-expense').addEventListener('submit', async (e) => {
